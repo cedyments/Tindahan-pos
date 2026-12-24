@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123b35"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Tindahan POS</title><link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--green:#123b35;--mint:#dff3e9;--gold:#f2c66d;--bg:#f4f7f5;--ink:#17211e;--muted:#68756f;--line:#e3eae6;--red:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:80px}
+header{background:var(--green);color:white;padding:18px 16px 14px;position:sticky;top:0;z-index:5}header .top{display:flex;justify-content:space-between;align-items:center}h1{font-size:20px;margin:0}header small{color:#d2e5dc}
+main{max-width:850px;margin:auto;padding:14px}.tabs{display:flex;gap:7px;overflow:auto;margin:12px 0}.tab{border:0;border-radius:999px;padding:10px 14px;background:#e6eeea;color:var(--green);font-weight:700;white-space:nowrap}.tab.active{background:var(--green);color:white}
+.panel{display:none}.panel.active{display:block}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}.stat,.card{background:white;border:1px solid var(--line);border-radius:16px;padding:14px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:21px;margin-top:5px}
+input,select{width:100%;padding:12px;border:1px solid #d5dfd9;border-radius:10px;background:white;font:inherit;min-width:0}label{display:block;font-size:12px;color:var(--muted);margin:8px 0 5px}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.btn{border:0;border-radius:11px;padding:12px 14px;background:var(--green);color:white;font-weight:700;font:inherit}.btn.gold{background:var(--gold);color:#382a0d}.btn.light{background:var(--mint);color:var(--green)}.btn.danger{background:#fff0ee;color:var(--red)}.btn:disabled{opacity:.4}
+.productgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.product{background:white;border:1px solid var(--line);border-radius:15px;padding:12px;text-align:left;min-width:0}.product b{display:block;overflow-wrap:anywhere}.product small{color:var(--muted)}.product .price{font-weight:800;color:var(--green);font-size:18px;margin-top:8px}.product:disabled{opacity:.4}
+.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:8px 0}.sectionhead h2{font-size:17px;margin:0}.muted{color:var(--muted)}.cartline,.listline{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}.cartline small{display:block;color:var(--muted)}.qty{display:flex;align-items:center;gap:7px}.qty button{border:0;border-radius:8px;padding:6px 10px;background:var(--mint);color:var(--green);font-weight:bold}.total{font-size:23px;font-weight:900}.empty{text-align:center;padding:25px;color:var(--muted)}
+dialog{border:0;border-radius:18px;width:min(92%,440px);padding:20px;box-shadow:0 20px 70px #0004}dialog::backdrop{background:#10231f88}dialog h3{margin-top:0}
+footer{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:center;z-index:4}
+.badge{font-size:11px;background:var(--mint);color:var(--green);padding:4px 7px;border-radius:99px}.low{background:#fff0ee;color:var(--red)}
+@media(min-width:650px){.productgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.stats{grid-template-columns:repeat(4,1fr)}}
+</style></head>
+<body>
+<header><div class="top"><div><h1>🛒 Tindahan POS</h1><small>Simple • mabilis • offline-ready</small></div><span class="badge">MVP v1</span></div></header>
+<main>
+<div class="stats">
+ <div class="stat"><small>Benta ngayong araw</small><strong id="todaySales">₱0.00</strong></div>
+ <div class="stat"><small>Transactions</small><strong id="todayCount">0</strong></div>
+ <div class="stat"><small>Products</small><strong id="productCount">0</strong></div>
+ <div class="stat"><small>Low stock</small><strong id="lowCount">0</strong></div>
+</div>
+<nav class="tabs">
+<button class="tab active" data-tab="sell">🧾 Benta</button><button class="tab" data-tab="inventory">📦 Inventory</button><button class="tab" data-tab="history">📊 Sales</button><button class="tab" data-tab="settings">⚙️ Settings</button>
+</nav>
+<section id="sell" class="panel active">
+ <div class="sectionhead"><h2>Products</h2><span class="muted" id="prodHint">Pumili para idagdag sa cart</span></div>
+ <input id="search" placeholder="🔎 Search product..." oninput="renderProducts()">
+ <div class="productgrid" id="productGrid"></div>
+ <div class="card" style="margin-top:14px">
+  <div class="sectionhead"><h2>🛍️ Cart</h2><button class="btn light" onclick="clearCart()">Clear</button></div>
+  <div id="cartItems" class="empty">Wala pang item sa cart.</div>
+  <div class="row" style="margin-top:12px"><div><label>Discount (₱)</label><input id="discount" type="number" min="0" value="0" oninput="renderCart()"></div><div><label>Payment</label><select id="payment"><option>Cash</option><option>GCash</option><option>Maya</option><option>Other</option></select></div></div>
+  <div class="sectionhead" style="margin-top:12px"><span>Total</span><span class="total" id="cartTotal">₱0.00</span></div>
+  <button class="btn gold" style="width:100%;margin-top:8px" id="checkoutBtn" onclick="checkout()">CHECKOUT</button>
+ </div>
+</section>
+<section id="inventory" class="panel">
+ <div class="sectionhead"><h2>Product inventory</h2><button class="btn" onclick="openProduct()">+ Add</button></div>
+ <input id="invSearch" placeholder="Search inventory..." oninput="renderInventory()">
+ <div id="inventoryList" class="card" style="margin-top:10px"></div>
+</section>
+<section id="history" class="panel">
+ <div class="sectionhead"><h2>Sales history</h2><button class="btn light" onclick="exportCSV()">Export CSV</button></div>
+ <div class="card"><div id="salesList"></div></div>
+</section>
+<section id="settings" class="panel">
+ <div class="card"><h2>Store settings & backup</h2>
+ <label>Pangalan ng tindahan</label><input id="storeName" placeholder="My Tindahan" onchange="saveSettings()">
+ <p class="muted">Lahat ng products at sales ay naka-save sa browser ng iPhone na ito. I-export ang backup regularly.</p>
+ <button class="btn light" style="width:100%;margin:6px 0" onclick="backup()">Download backup JSON</button>
+ <label>Restore backup JSON</label><input type="file" id="restoreFile" accept=".json,application/json">
+ <button class="btn danger" style="width:100%;margin-top:12px" onclick="resetAll()">Delete all data</button>
+ </div>
+ <div class="card" style="margin-top:12px"><b>Importanteng paalala</b><p class="muted">Local/offline MVP ito. Naka-save ang data sa device/browser na ito lamang. Hindi pa naka-sync sa Google Sheets o ibang device. I-backup palagi.</p></div>
+</section>
+</main>
+<footer><div><small class="muted">Current cart</small><div><b id="footerTotal">₱0.00</b></div></div><button class="btn gold" onclick="document.querySelector('[data-tab=sell]').click()">Open POS</button></footer>
+<dialog id="productDialog"><h3 id="dialogTitle">Add product</h3>
+<input type="hidden" id="editId">
+<label>Product name</label><input id="pName" placeholder="Hal. Red Horse 500ml">
+<div class="row"><div><label>Category</label><input id="pCat" placeholder="Beverages"></div><div><label>SKU / Barcode</label><input id="pSku" placeholder="Optional"></div></div>
+<div class="row"><div><label>Selling price (₱)</label><input id="pPrice" type="number" min="0" step=".01"></div><div><label>Cost (₱)</label><input id="pCost" type="number" min="0" step=".01"></div></div>
+<div class="row"><div><label>Starting stock</label><input id="pStock" type="number" min="0" step="1"></div><div><label>Low stock alert</label><input id="pLow" type="number" min="0" step="1" value="5"></div></div>
+<div class="row" style="margin-top:16px"><button class="btn light" onclick="productDialog.close()">Cancel</button><button class="btn" onclick="saveProduct()">Save product</button></div>
+</dialog>
+<dialog id="receiptDialog"><h3>✅ Sale completed!</h3><div id="receiptBody"></div><button class="btn" style="width:100%;margin-top:12px" onclick="printReceipt()">Print receipt</button><button class="btn light" style="width:100%;margin-top:8px" onclick="receiptDialog.close()">Done</button></dialog>
+<script>
+const $=id=>document.getElementById(id), money=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+let db=JSON.parse(localStorage.getItem('tindahanPOS')||'{"products":[],"sales":[],"store":"My Tindahan"}'),cart={},lastReceipt=null;
+function save(){localStorage.setItem('tindahanPOS',JSON.stringify(db));renderAll()}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===name))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function renderProducts(){let q=$('search').value.toLowerCase();$('productGrid').innerHTML=db.products.filter(p=>(p.name+' '+p.cat+' '+p.sku).toLowerCase().includes(q)).map(p=>`<button class="product" ${p.stock<=0?'disabled':''} onclick="addCart('${p.id}')"><b>${esc(p.name)}</b><small>${esc(p.cat||'General')} • Stock: ${p.stock}</small><div class="price">${money(p.price)}</div></button>`).join('')||'<div class="empty">Walang product. Mag-add sa Inventory.</div>'}
+function addCart(id){let p=db.products.find(x=>x.id===id);if(!p||p.stock<=0)return;cart[id]=(cart[id]||0)+1;if(cart[id]>p.stock)cart[id]=p.stock;renderCart()}
+function changeQty(id,d){let p=db.products.find(x=>x.id===id);cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];if(cart[id]>p.stock)cart[id]=p.stock;renderCart()}
+function clearCart(){cart={};$('discount').value=0;renderCart()}
+function cartSubtotal(){return Object.entries(cart).reduce((s,[id,q])=>{let p=db.products.find(x=>x.id===id);return s+(p?p.price*q:0)},0)}
+function renderCart(){let entries=Object.entries(cart);$('cartItems').className=entries.length?'':'empty';$('cartItems').innerHTML=entries.length?entries.map(([id,q])=>{let p=db.products.find(x=>x.id===id);return `<div class="cartline"><div><b>${esc(p.name)}</b><small>${money(p.price)} each</small></div><div class="qty"><button onclick="changeQty('${id}',-1)">−</button><b>${q}</b><button onclick="changeQty('${id}',1)">+</button></div><b>${money(p.price*q)}</b></div>`}).join(''):'Wala pang item sa cart.';let total=Math.max(0,cartSubtotal()-Number($('discount').value||0));$('cartTotal').textContent=money(total);$('footerTotal').textContent=money(total);$('checkoutBtn').disabled=!entries.length}
+function checkout(){let entries=Object.entries(cart);if(!entries.length)return;for(let [id,q] of entries){let p=db.products.find(x=>x.id===id);if(!p||p.stock<q){alert('Kulang ang stock ng '+(p?.name||'product'));return}}
+let subtotal=cartSubtotal(),discount=Math.min(subtotal,Math.max(0,Number($('discount').value||0))),total=subtotal-discount;
+let sale={id:uid(),date:new Date().toISOString(),items:entries.map(([id,q])=>{let p=db.products.find(x=>x.id===id);p.stock-=q;return {name:p.name,sku:p.sku,qty:q,price:p.price,cost:p.cost}}),subtotal,discount,total,payment:$('payment').value};
+db.sales.unshift(sale);lastReceipt=sale;cart={};$('discount').value=0;save();showReceipt(sale)}
+function showReceipt(s){$('receiptBody').innerHTML=`<center><b>${esc(db.store||'My Tindahan')}</b><br><small>${new Date(s.date).toLocaleString()}</small></center><hr>`+s.items.map(i=>`<div class="listline"><span>${esc(i.name)} × ${i.qty}</span><b>${money(i.qty*i.price)}</b></div>`).join('')+`<p>Subtotal: ${money(s.subtotal)}<br>Discount: ${money(s.discount)}<br><b>Total: ${money(s.total)}</b><br>Payment: ${s.payment}</p><center>Salamat po!</center>`;$('receiptDialog').showModal()}
+function printReceipt(){let s=lastReceipt;if(!s)return;let w=window.open('','_blank','width=360,height=600');w.document.write(`<html><body style="font:14px monospace;width:280px">${$('receiptBody').innerHTML}</body></html>`);w.document.close();w.print()}
+function openProduct(id){let p=db.products.find(x=>x.id===id);$('dialogTitle').textContent=p?'Edit product':'Add product';$('editId').value=p?.id||'';$('pName').value=p?.name||'';$('pCat').value=p?.cat||'';$('pSku').value=p?.sku||'';$('pPrice').value=p?.price??'';$('pCost').value=p?.cost??'';$('pStock').value=p?.stock??0;$('pLow').value=p?.low??5;$('productDialog').showModal()}
+function saveProduct(){let name=$('pName').value.trim(),price=Number($('pPrice').value),stock=Number($('pStock').value);if(!name||$('pPrice').value===''||price<0||stock<0){alert('Ilagay ang product name, valid price at stock.');return}let id=$('editId').value,p={id:id||uid(),name,cat:$('pCat').value.trim()||'General',sku:$('pSku').value.trim(),price,cost:Number($('pCost').value||0),stock,low:Number($('pLow').value||0)};let ix=db.products.findIndex(x=>x.id===id);if(ix>=0)db.products[ix]=p;else db.products.push(p);$('productDialog').close();save()}
+function renderInventory(){let q=$('invSearch').value.toLowerCase();$('inventoryList').innerHTML=db.products.filter(p=>(p.name+' '+p.sku+' '+p.cat).toLowerCase().includes(q)).map(p=>`<div class="listline"><div style="flex:1"><b>${esc(p.name)}</b><small class="muted" style="display:block">${esc(p.cat)} • ${money(p.price)}</small><span class="badge ${p.stock<=p.low?'low':''}">Stock ${p.stock}${p.stock<=p.low?' • LOW':''}</span></div><button class="btn light" onclick="openProduct('${p.id}')">Edit</button></div>`).join('')||'<div class="empty">Wala pang products.</div>'}
+function renderHistory(){$('salesList').innerHTML=db.sales.slice(0,100).map(s=>`<div class="listline"><div><b>${money(s.total)}</b><small class="muted" style="display:block">${new Date(s.date).toLocaleString()} • ${s.payment} • ${s.items.length} item(s)</small></div><button class="btn light" onclick="viewSale('${s.id}')">View</button></div>`).join('')||'<div class="empty">Wala pang sales records.</div>'}
+function viewSale(id){let s=db.sales.find(x=>x.id===id);lastReceipt=s;showReceipt(s)}
+function renderAll(){renderProducts();renderInventory();renderHistory();let d=new Date().toDateString(),today=db.sales.filter(s=>new Date(s.date).toDateString()===d);$('todaySales').textContent=money(today.reduce((a,s)=>a+s.total,0));$('todayCount').textContent=today.length;$('productCount').textContent=db.products.length;$('lowCount').textContent=db.products.filter(p=>p.stock<=p.low).length;renderCart();$('storeName').value=db.store||''}
+function saveSettings(){db.store=$('storeName').value.trim()||'My Tindahan';save()}
+function backup(){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='tindahan-pos-backup.json';a.click();URL.revokeObjectURL(u)}
+function exportCSV(){let rows=[['Date','Receipt','Product','Qty','Price','Total','Payment']];db.sales.forEach(s=>s.items.forEach(i=>rows.push([s.date,s.id,i.name,i.qty,i.price,i.qty*i.price,s.payment])));let csv=rows.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\n');let a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.href=u;a.download='sales.csv';a.click();URL.revokeObjectURL(u)}
+$('restoreFile').addEventListener('change',async e=>{let f=e.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.products)||!Array.isArray(x.sales))throw Error();db=x;save();alert('Backup restored!')}catch{alert('Invalid backup file.')}});
+function resetAll(){if(confirm('Sigurado ka? Mabubura lahat ng products at sales sa browser na ito.')){localStorage.removeItem('tindahanPOS');db={products:[],sales:[],store:'My Tindahan'};cart={};save()}}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+renderAll();
+</script></body></html>
